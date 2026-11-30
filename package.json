@@ -1,6 +1,6 @@
 {
   "name": "context-loop",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Stop-hook gate that triggers structured summarization + /compact when context fill crosses thresholds.",
   "scripts": {
     "typecheck": "tsc --noEmit",

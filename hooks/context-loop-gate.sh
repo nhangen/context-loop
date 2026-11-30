@@ -8,10 +8,11 @@ set -euo pipefail
 
 INPUT=$(cat)
 
-JSONL_FILE=$(echo "$INPUT" | /usr/bin/jq -r '.transcript_path // empty' 2>/dev/null)
-SESSION_ID=$(echo "$INPUT" | /usr/bin/jq -r '.session_id // empty' 2>/dev/null)
-CWD=$(echo "$INPUT" | /usr/bin/jq -r '.cwd // empty' 2>/dev/null)
-STOP_HOOK_ACTIVE=$(echo "$INPUT" | /usr/bin/jq -r '.stop_hook_active // false' 2>/dev/null)
+JQ="${JQ_PATH:-$(command -v jq 2>/dev/null || echo /usr/bin/jq)}"
+JSONL_FILE=$(echo "$INPUT" | "$JQ" -r '.transcript_path // empty' 2>/dev/null)
+SESSION_ID=$(echo "$INPUT" | "$JQ" -r '.session_id // empty' 2>/dev/null)
+CWD=$(echo "$INPUT" | "$JQ" -r '.cwd // empty' 2>/dev/null)
+STOP_HOOK_ACTIVE=$(echo "$INPUT" | "$JQ" -r '.stop_hook_active // false' 2>/dev/null)
 if [ "$STOP_HOOK_ACTIVE" = "true" ]; then
   export CONTEXT_LOOP_STOP_HOOK_ACTIVE=1
 fi

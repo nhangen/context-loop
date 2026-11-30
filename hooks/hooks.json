@@ -1,0 +1,16 @@
+{
+  "description": "context-loop Stop hook — nudges /compact when context fill crosses thresholds",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/context-loop-gate.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

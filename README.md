@@ -21,7 +21,8 @@ Claude Code has built-in auto-compact at ~95% fill, but by then quality is alrea
 ```
               ┌────────────── Stop event ──────────────┐
 Claude Code ──┤                                        │
-              │  ~/.claude/hooks/context-loop-gate.sh  │
+              │  hooks/context-loop-gate.sh            │
+              │  (registered via hooks/hooks.json)     │
               │      │                                 │
               │      ▼                                 │
               │  bun worker reads transcript JSONL,    │
@@ -92,7 +93,9 @@ If not, add the marketplace first:
 /plugin install context-loop@nhangen-tools
 ```
 
-The installer drops the plugin under `~/.claude/plugins/cache/nhangen-tools/context-loop/<version>/` and you'll need to add the Stop hook to `~/.claude/settings.json` manually (next section).
+The installer drops the plugin under `~/.claude/plugins/cache/nhangen-tools/context-loop/<version>/` and registers the Stop hook automatically via the plugin's `hooks/hooks.json` — no manual `settings.json` wiring needed.
+
+**Upgrading from an older version?** Delete the manual `context-loop-gate.sh` entry from the `Stop` array in `~/.claude/settings.json` first — if both the old manual hook and the plugin-registered hook run, fires are duplicated and the cooldown bookkeeping silently drops one.
 
 ### Manual
 
@@ -100,50 +103,10 @@ The installer drops the plugin under `~/.claude/plugins/cache/nhangen-tools/cont
 git clone git@github.com:nhangen/context-loop.git ~/ML-AI/claude/context-loop
 cd ~/ML-AI/claude/context-loop
 bun install
+claude --plugin-dir ~/ML-AI/claude/context-loop
 ```
 
-Then symlink into the plugin cache so the version-resilient delegator finds it:
-
-```bash
-mkdir -p ~/.claude/plugins/cache/nhangen-tools/context-loop
-ln -s ~/ML-AI/claude/context-loop ~/.claude/plugins/cache/nhangen-tools/context-loop/0.1.3
-```
-
-### Wire up the Stop hook
-
-Add a delegator at `~/.claude/hooks/context-loop-gate.sh` (mirrors the `cost-alert.sh` pattern — version-resilient resolver):
-
-```bash
-#!/bin/bash
-set -euo pipefail
-PLUGIN_BASE="$HOME/.claude/plugins/cache/nhangen-tools/context-loop"
-PLUGIN_DIR=""
-[ -d "$PLUGIN_BASE" ] && PLUGIN_DIR=$(ls -1d "$PLUGIN_BASE"/*/ 2>/dev/null | sort -V | tail -1)
-if [ -z "$PLUGIN_DIR" ] || [ ! -f "${PLUGIN_DIR}hooks/context-loop-gate.sh" ]; then
-  echo '{}'; exit 0
-fi
-exec bash "${PLUGIN_DIR}hooks/context-loop-gate.sh"
-```
-
-`chmod +x` it, then add to the `Stop` array in `~/.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"/Users/<you>/.claude/hooks/context-loop-gate.sh\"",
-            "timeout": 5000
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+`claude --plugin-dir` loads the source tree directly — the Stop hook registers from `hooks/hooks.json`, no cache symlink needed.
 
 ## Configuration
 
@@ -206,11 +169,10 @@ bun run typecheck    # tsc --noEmit
 bun test             # bun test + tests/gate.test.sh
 ```
 
-Symlink the plugin cache to your source for live iteration:
+Run Claude Code against the source for live iteration:
 
 ```bash
-ln -sfn ~/ML-AI/claude/context-loop \
-  ~/.claude/plugins/cache/nhangen-tools/context-loop/0.1.3
+claude --plugin-dir ~/ML-AI/claude/context-loop
 ```
 
 Test the worker against a real transcript:
